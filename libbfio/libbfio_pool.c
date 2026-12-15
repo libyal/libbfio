@@ -975,6 +975,7 @@ int libbfio_internal_pool_remove_handle_from_last_used_list(
      const libbfio_handle_t *handle,
      libcerror_error_t **error )
 {
+	libbfio_internal_handle_t *internal_handle      = NULL;
 	libbfio_handle_t *last_used_handle              = NULL;
 	libcdata_list_element_t *last_used_list_element = NULL;
 	static char *function                           = "libbfio_internal_pool_remove_handle_from_last_used_list";
@@ -1066,6 +1067,13 @@ int libbfio_internal_pool_remove_handle_from_last_used_list(
 
 			return( -1 );
 		}
+
+		/* Make sure the handle is no longer referencing the list element
+		 */
+		internal_handle = (libbfio_internal_handle_t *) handle;
+
+		internal_handle->pool_last_used_list_element = NULL;
+
 		if( libcdata_list_element_free(
 		     &last_used_list_element,
 		     NULL,
@@ -1898,11 +1906,15 @@ int libbfio_pool_set_maximum_number_of_open_handles(
      int maximum_number_of_open_handles,
      libcerror_error_t **error )
 {
+	libbfio_handle_t *handle                             = NULL;
 	libbfio_internal_handle_t *internal_handle           = NULL;
 	libbfio_internal_pool_t *internal_pool               = NULL;
 	libcdata_list_element_t *last_used_list_element      = NULL;
 	libcdata_list_element_t *safe_last_used_list_element = NULL;
 	static char *function                                = "libbfio_pool_set_maximum_number_of_open_handles";
+	int entry_index                                      = 0;
+	int is_open                                          = 0;
+	int number_of_handles                                = 0;
 
 	if( pool == NULL )
 	{
@@ -1943,6 +1955,129 @@ int libbfio_pool_set_maximum_number_of_open_handles(
 		return( -1 );
 	}
 #endif
+	if( ( internal_pool->maximum_number_of_open_handles == LIBBFIO_POOL_UNLIMITED_NUMBER_OF_OPEN_HANDLES )
+	 && ( maximum_number_of_open_handles != LIBBFIO_POOL_UNLIMITED_NUMBER_OF_OPEN_HANDLES ) )
+	{
+		/* The pool is switched from an unlimited to a limited number of open
+		 * handles, hence the tracking of open handles in the last used list
+		 * needs to be restored
+		 */
+		if( libcdata_array_get_number_of_entries(
+		     internal_pool->handles_array,
+		     &number_of_handles,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve number of handles.",
+			 function );
+
+			goto on_error;
+		}
+		internal_pool->number_of_open_handles = 0;
+
+		for( entry_index = 0;
+		     entry_index < number_of_handles;
+		     entry_index++ )
+		{
+			handle = NULL;
+
+			if( libcdata_array_get_entry_by_index(
+			     internal_pool->handles_array,
+			     entry_index,
+			     (intptr_t **) &handle,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve handle: %d.",
+				 function,
+				 entry_index );
+
+				goto on_error;
+			}
+			if( handle == NULL )
+			{
+				continue;
+			}
+			internal_handle = (libbfio_internal_handle_t *) handle;
+
+			if( internal_handle->pool_last_used_list_element != NULL )
+			{
+				last_used_list_element = internal_handle->pool_last_used_list_element;
+
+				if( libcdata_list_remove_element(
+				     internal_pool->last_used_list,
+				     last_used_list_element,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_REMOVE_FAILED,
+					 "%s: unable to remove last used list element from list.",
+					 function );
+
+					goto on_error;
+				}
+				safe_last_used_list_element = last_used_list_element;
+
+				internal_handle->pool_last_used_list_element = NULL;
+
+				if( libcdata_list_element_free(
+				     &safe_last_used_list_element,
+				     NULL,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+					 "%s: unable to free last used list element.",
+					 function );
+
+					goto on_error;
+				}
+			}
+			is_open = libbfio_handle_is_open(
+			          handle,
+			          error );
+
+			if( is_open == -1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to determine if handle: %d is open.",
+				 function,
+				 entry_index );
+
+				goto on_error;
+			}
+			if( is_open == 1 )
+			{
+				if( libbfio_internal_pool_append_handle_to_last_used_list(
+				     internal_pool,
+				     handle,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
+					 "%s: unable to append handle to last used list.",
+					 function );
+
+					goto on_error;
+				}
+			}
+		}
+	}
 	internal_pool->maximum_number_of_open_handles = maximum_number_of_open_handles;
 
 	while( ( internal_pool->maximum_number_of_open_handles != LIBBFIO_POOL_UNLIMITED_NUMBER_OF_OPEN_HANDLES )

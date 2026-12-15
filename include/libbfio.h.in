@@ -843,7 +843,7 @@ int libbfio_file_pool_append_handles_for_names(
  * Returns 1 if successful or -1 on error
  */
 LIBBFIO_EXTERN \
-int libbfio_file_pool_append_handle_for_names_wide(
+int libbfio_file_pool_append_handles_for_names_wide(
      libbfio_pool_t *pool,
      wchar_t * const names[],
      int number_of_names,

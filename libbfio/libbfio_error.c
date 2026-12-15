@@ -77,7 +77,7 @@ int libbfio_error_sprint(
  */
 int libbfio_error_backtrace_fprint(
      libbfio_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 

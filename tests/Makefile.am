@@ -97,6 +97,7 @@ bfio_test_file_pool_SOURCES = \
 	bfio_test_libcnotify.h \
 	bfio_test_libuna.h \
 	bfio_test_macros.h \
+	bfio_test_memory.c bfio_test_memory.h \
 	bfio_test_unused.h
 
 bfio_test_file_pool_LDADD = \
@@ -225,6 +226,7 @@ bfio_test_pool_LDADD = \
 	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
 	../libbfio/libbfio.la \
+	@LIBCDATA_LIBADD@ \
 	@LIBCERROR_LIBADD@
 
 bfio_test_support_SOURCES = \
