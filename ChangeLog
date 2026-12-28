@@ -10,7 +10,7 @@ TODO
 Pool
 * allow re-set of pool entries?
 * cache size
-* refactor libbfio_pool_set_maximum_number_of_open_handles to have seperate
+* refactor libbfio_pool_set_maximum_number_of_open_handles to have separate
   function for close excessive open handles? determine overlap with
   libbfio_internal_pool_close?
 

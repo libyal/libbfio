@@ -1,4 +1,4 @@
-.Dd June 25, 2026
+.Dd December 28, 2026
 .Dt LIBBFIO 3
 .Os
 .Sh NAME
@@ -673,7 +673,7 @@ Available when compiled with wide character string support:
 .fi
 .nf
 .Ft int
-.Fo libbfio_file_pool_append_handle_for_names_wide
+.Fo libbfio_file_pool_append_handles_for_names_wide
 .Fa "libbfio_pool_t *pool"
 .Fa "wchar_t * const names[]"
 .Fa "int number_of_names"
@@ -705,7 +705,7 @@ To compile libbfio with wide character support use:
 .Ar UNICODE
  during compilation.
 .sp
-.Ar LIBBFIO_WIDE_CHARACTER_TYPE
+.Ar LIBBFIO_HAVE_WIDE_CHARACTER_TYPE
  in libbfio/features.h can be used to determine if libbfio was compiled with \
 wide character support.
 .Sh SEE ALSO
